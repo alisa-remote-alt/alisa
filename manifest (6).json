@@ -1,0 +1,27 @@
+{
+  "background_color": "#000000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Алиса на удалёнке",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Алиса",
+  "start_url": "/",
+  "theme_color": "#000000",
+  "id": "alisa.remote.app",
+  "description": "Чат с Алисой на удалёнке",
+  "icons": [
+    {
+      "src": "https://alisa-remote-alt.github.io/alisa/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://alisa-remote-alt.github.io/alisa/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
