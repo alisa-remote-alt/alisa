@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Алиса на удалёнке</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#000000">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #0a0a0f; color: #e8e8f0;
+    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #header { padding: 14px 16px; font-size: 13px; letter-spacing: 2px;
+    color: #9a9ab0; text-transform: uppercase; border-bottom: 1px solid #1c1c26; }
+  #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex;
+    flex-direction: column; gap: 12px; }
+  .msg { max-width: 85%; padding: 12px 16px; border-radius: 18px;
+    line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+  .user { align-self: flex-end; background: #2b2bd6; color: #fff;
+    border-bottom-right-radius: 6px; }
+  .bot { align-self: flex-start; background: #1a1a24;
+    border-bottom-left-radius: 6px; }
+  .typing { align-self: flex-start; color: #8888a0; font-size: 14px; }
+  #inputbar { display: flex; gap: 10px; padding: 12px 14px
+    calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #1c1c26; }
+  #input { flex: 1; background: #16161f; color: #e8e8f0; border: 1px solid #2a2a38;
+    border-radius: 24px; padding: 14px 18px; font-size: 16px; outline: none; }
+  #input:focus { border-color: #5b5bd6; }
+  #send { width: 52px; height: 52px; border: none; border-radius: 50%;
+    background: #2b2bd6; color: #fff; font-size: 20px; cursor: pointer; }
+  #send:active { background: #3d3dff; }
+  #status { text-align: center; font-size: 12px; color: #66667e; padding: 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">ПОИСК</div>
+  <div id="chat">
+    <div class="bot">Привет! Я Алиса на удалёнке 🌙 Спросите что-нибудь.</div>
+  </div>
+  <div id="status"></div>
+  <div id="inputbar">
+    <input id="input" type="text" placeholder="Спросите что-нибудь или поболтайте..." autocomplete="off">
+    <button id="send">&#10148;</button>
+  </div>
+</div>
+<script>
+// ==== НАСТРОЙКИ ====
+// Адрес туннеля CloudPub, ведущего на сервер (порт 8010)
+var SERVER = "https://uncommonly-stirred-louse.cloudpub.ru";
+var ENDPOINT = "/chat"; // адрес запроса на сервере
+
+// Если страница открыта локально — стучимся напрямую в localhost:8010
+var apiBase = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+  ? "http://localhost:8010"
+  : SERVER;
+
+var chat = document.getElementById('chat');
+var input = document.getElementById('input');
+var send = document.getElementById('send');
+var status = document.getElementById('status');
+
+function addMsg(text, cls) {
+  var d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function ask() {
+  var text = input.value.trim();
+  if (!text) return;
+  addMsg(text, 'user');
+  input.value = '';
+  var t = document.createElement('div');
+  t.className = 'typing';
+  t.textContent = 'Алиса печатает...';
+  chat.appendChild(t);
+  chat.scrollTop = chat.scrollHeight;
+  status.textContent = '';
+
+  fetch(apiBase + ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: text })
+  })
+  .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+  .then(function (res) {
+    t.remove();
+    var reply = res.j && (res.j.response || res.j.reply || res.j.answer || res.j.text || res.j.result);
+    if (reply) addMsg(reply, 'bot');
+    else addMsg('Пустой ответ от сервера: ' + JSON.stringify(res.j), 'bot');
+  })
+  .catch(function (e) {
+    t.remove();
+    addMsg('Не могу достучаться до сервера 😔\n(' + apiBase + ')\nПроверьте, запущен ли сервер и активен ли туннель CloudPub.', 'bot');
+    status.textContent = 'Ошибка связи с сервером';
+  });
+}
+
+send.addEventListener('click', ask);
+input.addEventListener('keydown', function (e) { if (e.key === 'Enter') ask(); });
+</script>
+</body>
+</html>
