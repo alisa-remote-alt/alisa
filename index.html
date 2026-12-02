@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -7,104 +7,307 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0514">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; background: #0a0a0f; color: #e8e8f0;
-    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
-  #app { display: flex; flex-direction: column; height: 100%; }
-  #header { padding: 14px 16px; font-size: 13px; letter-spacing: 2px;
-    color: #9a9ab0; text-transform: uppercase; border-bottom: 1px solid #1c1c26; }
-  #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex;
-    flex-direction: column; gap: 12px; }
-  .msg { max-width: 85%; padding: 12px 16px; border-radius: 18px;
-    line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
-  .user { align-self: flex-end; background: #2b2bd6; color: #fff;
-    border-bottom-right-radius: 6px; }
-  .bot { align-self: flex-start; background: #1a1a24;
+  html, body { height: 100%; }
+  body {
+    background: #0b0514; color: #ece9f5;
+    font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    overflow: hidden;
+  }
+  /* живой фон: медленно плывущие пятна */
+  .glow { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .35;
+    z-index: 0; pointer-events: none; }
+  .g1 { width: 340px; height: 340px; background: #6a3df5; top: -120px; left: -80px;
+    animation: drift1 16s ease-in-out infinite alternate; }
+  .g2 { width: 280px; height: 280px; background: #b03df5; bottom: -100px; right: -60px;
+    animation: drift2 20s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(60px, 40px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-50px, -40px) scale(1.1); } }
+
+  #app { position: relative; z-index: 1; display: flex; flex-direction: column;
+    height: 100%; }
+
+  #header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px calc(12px);
+    padding-top: calc(12px + env(safe-area-inset-top));
+    background: rgba(15, 8, 26, .75); backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  #avatar { width: 42px; height: 42px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, #7b5cff, #c84df5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 0 18px rgba(140, 80, 255, .55); }
+  #titles { flex: 1; min-width: 0; }
+  #name { font-weight: 600; font-size: 16px; letter-spacing: .3px; }
+  #conn { font-size: 12px; color: #8d85a8; display: flex; align-items: center; gap: 6px; }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #777;
+    transition: background .3s; }
+  #dot.on { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+  #dot.off { background: #ff5470; }
+  #dot.wait { background: #ffc857; }
+  #where { font-size: 10px; color: #635d7d; }
+  #srcBtn { border: 1px solid rgba(255,255,255,.18); background: transparent;
+    color: #cfc8ea; border-radius: 18px; padding: 6px 12px; font-size: 12px;
+    cursor: pointer; flex: none; }
+  #srcBtn:active { background: rgba(255,255,255,.1); }
+
+  #chat { flex: 1; overflow-y: auto; padding: 16px 14px 10px;
+    display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+
+  .row { display: flex; gap: 9px; align-items: flex-end;
+    animation: pop .25s ease-out; }
+  .row.user { flex-direction: row-reverse; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+
+  .av { width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .row.bot .av { background: linear-gradient(135deg, #7b5cff, #c84df5); }
+  .row.user .av { background: #2c2a3a; color: #b7a9e8; }
+
+  .msg { max-width: 82%; padding: 11px 15px; border-radius: 18px;
+    line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; }
+  .row.bot .msg { background: rgba(38, 28, 60, .92);
+    border: 1px solid rgba(255,255,255,.07);
     border-bottom-left-radius: 6px; }
-  .typing { align-self: flex-start; color: #8888a0; font-size: 14px; }
-  #inputbar { display: flex; gap: 10px; padding: 12px 14px
-    calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #1c1c26; }
-  #input { flex: 1; background: #16161f; color: #e8e8f0; border: 1px solid #2a2a38;
-    border-radius: 24px; padding: 14px 18px; font-size: 16px; outline: none; }
-  #input:focus { border-color: #5b5bd6; }
-  #send { width: 52px; height: 52px; border: none; border-radius: 50%;
-    background: #2b2bd6; color: #fff; font-size: 20px; cursor: pointer; }
-  #send:active { background: #3d3dff; }
-  #status { text-align: center; font-size: 12px; color: #66667e; padding: 6px; }
+  .row.user .msg { background: linear-gradient(135deg, #5b3df0, #8a3df0); color: #fff;
+    border-bottom-right-radius: 6px; }
+
+  .time { font-size: 10px; color: #6d6690; margin-top: 3px; text-align: center;
+    align-self: center; }
+
+  .dots { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: #a58cff;
+    animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; }
+  .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+  #chips { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 8px;
+    scrollbar-width: none; }
+  #chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid rgba(160,120,255,.35); color: #cabdfa;
+    background: rgba(90, 60, 200, .12); border-radius: 16px; padding: 8px 14px;
+    font-size: 13px; cursor: pointer; }
+  .chip:active { background: rgba(120, 80, 255, .3); }
+
+  #inputbar { display: flex; gap: 10px; align-items: flex-end;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(15, 8, 26, .8); backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255,255,255,.07); }
+  #input { flex: 1; background: rgba(255,255,255,.07); color: #ece9f5;
+    border: 1px solid rgba(255,255,255,.14); border-radius: 22px;
+    padding: 13px 18px; font-size: 16px; outline: none; resize: none;
+    max-height: 120px; line-height: 1.4; font-family: inherit; }
+  #input:focus { border-color: #8a5cff; box-shadow: 0 0 0 3px rgba(138,92,255,.18); }
+  #send { width: 50px; height: 50px; border: none; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, #7b5cff, #c84df5); color: #fff;
+    font-size: 20px; cursor: pointer; transition: transform .12s, opacity .2s;
+    box-shadow: 0 4px 16px rgba(140, 80, 255, .4); }
+  #send:active { transform: scale(.9); }
+  #send:disabled { opacity: .4; box-shadow: none; }
 </style>
 </head>
 <body>
+<div class="glow g1"></div><div class="glow g2"></div>
 <div id="app">
-  <div id="header">ПОИСК</div>
-  <div id="chat">
-    <div class="bot">Привет! Я Алиса на удалёнке 🌙 Спросите что-нибудь.</div>
+  <div id="header">
+    <div id="avatar">🌙</div>
+    <div id="titles">
+      <div id="name">Алиса на удалёнке</div>
+      <div id="conn"><span id="dot"></span><span id="connText">проверяем связь...</span>
+        <span id="where"></span></div>
+    </div>
+    <button id="srcBtn" title="Переключить источник связи">⇄</button>
   </div>
-  <div id="status"></div>
+  <div id="chat">
+    <div class="row bot">
+      <div class="av">🌙</div>
+      <div class="msg">Привет! Я Алиса на удалёнке ✨ Спросите что-нибудь — я на связи.</div>
+    </div>
+  </div>
+  <div id="chips">
+    <button class="chip">Как дела?</button>
+    <button class="chip">Расскажи шутку</button>
+    <button class="chip">Что ты умеешь?</button>
+  </div>
   <div id="inputbar">
-    <input id="input" type="text" placeholder="Спросите что-нибудь или поболтайте..." autocomplete="off">
-    <button id="send">&#10148;</button>
+    <textarea id="input" rows="1" placeholder="Сообщение..." autocomplete="off"></textarea>
+    <button id="send">➤</button>
   </div>
 </div>
 <script>
 // ==== НАСТРОЙКИ ====
-// Адрес туннеля CloudPub, ведущего на сервер (порт 8010)
+// Туннель CloudPub, ведущий на сервер Алисы (порт 8010)
 var SERVER = "https://soundlessly-desirable-paddlefish.cloudpub.ru";
+var LOCAL  = "http://localhost:8010";
+var PATHS = ['/chat', '/api/chat', '/chat/', '/message', '/api/message', '/ask'];
+var pathIdx = 0;
+try { pathIdx = parseInt(localStorage.getItem('alisa_path') || '0', 10) || 0; } catch (e) {}
 
-var ENDPOINT = "/chat"; // адрес запроса на сервере
+// Форматы тела запроса: сервер ждёт разное поле — перебираем и запоминаем удачный
+var BODY_KEYS = ['message', 'text', 'query', 'question', 'prompt', 'input', 'q', 'request'];
+var keyIdx = 0;
+try { keyIdx = parseInt(localStorage.getItem('alisa_key') || '0', 10) || 0; } catch (e) {}
+var plainBody = false; // после перебора ключей шлём просто текст без JSON
 
-// Если страница открыта локально — стучимся напрямую в localhost:8010
-var apiBase = location.hostname === "localhost" || location.hostname === "127.0.0.1"
-  ? "http://localhost:8010"
-  : SERVER;
+// Выбор источника: с диска (file://) и с localhost — напрямую на сервер,
+// из интернета/приложения — через туннель
+var isLocalPage = location.protocol === "file:" ||
+  location.hostname === "localhost" || location.hostname === "127.0.0.1";
+var srcOrder = isLocalPage ? [LOCAL, SERVER] : [SERVER, LOCAL];
+var srcIdx = 0;
 
 var chat = document.getElementById('chat');
 var input = document.getElementById('input');
 var send = document.getElementById('send');
-var status = document.getElementById('status');
+var dot = document.getElementById('dot');
+var connText = document.getElementById('connText');
+var where = document.getElementById('where');
 
-function addMsg(text, cls) {
-  var d = document.createElement('div');
-  d.className = 'msg ' + cls;
-  d.textContent = text;
-  chat.appendChild(d);
+function apiBase() { return srcOrder[srcIdx]; }
+function markConn(cls, text) { dot.className = cls; connText.textContent = text; }
+function markWhere() {
+  where.textContent = ' · ' + (apiBase() === LOCAL ? 'локально' : 'туннель');
+}
+
+function now() {
+  var d = new Date();
+  return ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
+}
+
+function addMsg(text, who, withTime) {
+  var row = document.createElement('div');
+  row.className = 'row ' + who;
+  var av = document.createElement('div'); av.className = 'av';
+  av.textContent = who === 'bot' ? '🌙' : 'Я';
+  var b = document.createElement('div'); b.className = 'msg';
+  b.textContent = text;
+  row.appendChild(av); row.appendChild(b);
+  chat.appendChild(row);
+  if (withTime) {
+    var t = document.createElement('div'); t.className = 'time';
+    t.textContent = now(); chat.appendChild(t);
+  }
   chat.scrollTop = chat.scrollHeight;
 }
 
-function ask() {
-  var text = input.value.trim();
-  if (!text) return;
-  addMsg(text, 'user');
-  input.value = '';
-  var t = document.createElement('div');
-  t.className = 'typing';
-  t.textContent = 'Алиса печатает...';
-  chat.appendChild(t);
+var typing = null;
+function showTyping() {
+  typing = document.createElement('div');
+  typing.className = 'row bot';
+  typing.innerHTML = '<div class="av">🌙</div><div class="msg"><span class="dots"><i></i><i></i><i></i></span></div>';
+  chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
-  status.textContent = '';
+}
+function hideTyping() { if (typing) { typing.remove(); typing = null; } }
 
-  fetch(apiBase + ENDPOINT, {
+function ask(text, silent) {
+  text = (text || input.value).trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  if (!silent) addMsg(text, 'user', true);
+  showTyping();
+  markConn('wait', 'думаю...');
+  send.disabled = true;
+
+  function buildBody() {
+    if (plainBody) return { ctype: 'text/plain; charset=utf-8', body: text };
+    var o = {};
+    o[BODY_KEYS[keyIdx]] = text;
+    return { ctype: 'application/json', body: JSON.stringify(o) };
+  }
+
+  fetch(apiBase() + PATHS[pathIdx], {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: text })
+    headers: { 'Content-Type': buildBody().ctype },
+    body: buildBody().body
   })
-  .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+  .then(function (r) {
+    return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; });
+  })
   .then(function (res) {
-    t.remove();
     var reply = res.j && (res.j.response || res.j.reply || res.j.answer || res.j.text || res.j.result);
-    if (reply) addMsg(reply, 'bot');
-    else addMsg('Пустой ответ от сервера: ' + JSON.stringify(res.j), 'bot');
+    var nf = (res.j && res.j.error && /not found/i.test(res.j.error)) || res.status === 404;
+    // «Пустой вопрос» и похожие ответы: путь верный, но поле с текстом не то
+    var emptyQ = (reply && /пуст/i.test(reply)) ||
+                 (res.j && res.j.error && /пуст/i.test(res.j.error)) || res.status === 400;
+    function nextFormat() {
+      if (keyIdx < BODY_KEYS.length - 1) { keyIdx++; }
+      else if (!plainBody) { plainBody = true; } // последняя ставка — просто текст
+      else { return false; } // форматы кончились
+      try {
+        localStorage.setItem('alisa_key', String(keyIdx));
+        localStorage.setItem('alisa_plain', plainBody ? '1' : '0');
+      } catch (e) {}
+      return true;
+    }
+    if (nf && pathIdx < PATHS.length - 1) { // неверный путь — пробуем следующий
+      pathIdx++;
+      try { localStorage.setItem('alisa_path', String(pathIdx)); } catch (e) {}
+      ask(text, true); return;
+    }
+    if (emptyQ) { // текст не долетел — пробуем другой формат тела
+      if (nextFormat()) { ask(text, true); return; }
+      // если форматы кончились — переключаем источник
+      if (srcIdx < srcOrder.length - 1) { srcIdx++; ask(text, true); return; }
+    }
+    hideTyping(); send.disabled = false;
+    markConn('on', 'на связи'); markWhere();
+    if (reply && !emptyQ) addMsg(reply, 'bot', true);
+    else addMsg('Странный ответ от сервера: ' + JSON.stringify(res.j), 'bot', true);
   })
-  .catch(function (e) {
-    t.remove();
-    addMsg('Не могу достучаться до сервера 😔\n(' + apiBase + ')\nПроверьте, запущен ли сервер и активен ли туннель CloudPub.', 'bot');
-    status.textContent = 'Ошибка связи с сервером';
+  .catch(function () {
+    hideTyping(); send.disabled = false;
+    // пробуем второй источник, если не стучались в него
+    if (srcIdx < srcOrder.length - 1) {
+      srcIdx++;
+      ask(text, true);
+      return;
+    }
+    // все источники молчат — сбрасываем на старт
+    pathIdx = 0; keyIdx = 0; plainBody = false;
+    try {
+      localStorage.setItem('alisa_path', '0');
+      localStorage.setItem('alisa_key', '0');
+      localStorage.setItem('alisa_plain', '0');
+    } catch (e) {}
+    markConn('off', 'нет связи');
+    addMsg('Не могу достучаться до сервера 😔 Проверьте, запущен ли сервер (alisa_server11.ps1) и активен ли туннель CloudPub. Нажмите ⇄ в шапке, чтобы переключить источник.', 'bot', true);
   });
 }
 
-send.addEventListener('click', ask);
-input.addEventListener('keydown', function (e) { if (e.key === 'Enter') ask(); });
+// индикатор связи при загрузке
+function ping() {
+  markConn('wait', 'проверяем связь...');
+  fetch(apiBase() + PATHS[pathIdx], { method: 'OPTIONS' })
+    .then(function () { markConn('on', 'на связи'); markWhere(); })
+    .catch(function () { markConn('off', 'нет связи'); markWhere(); });
+}
+ping();
+
+// кнопка ⇄ — ручное переключение источника
+document.getElementById('srcBtn').addEventListener('click', function () {
+  srcIdx = (srcIdx + 1) % srcOrder.length;
+  ping();
+});
+
+// чипсы-подсказки
+document.querySelectorAll('.chip').forEach(function (c) {
+  c.addEventListener('click', function () { ask(c.textContent); });
+});
+
+// ввод: Enter — отправить, Shift+Enter — перенос строки, авто-рост поля
+input.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); }
+});
+input.addEventListener('input', function () {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+});
+send.addEventListener('click', function () { ask(); });
 </script>
 </body>
 </html>
